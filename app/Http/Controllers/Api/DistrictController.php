@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreDistrictRequest;
+use App\Http\Requests\UpdateDistrictRequest;
+use App\Http\Resources\DistrictResource;
+use App\Models\City;
+use App\Models\District;
+
+class DistrictController extends Controller
+{
+    public function index()
+    {
+        $districts = District::orderBy('code')->paginate(10);
+        return DistrictResource::collection($districts);
+    }
+
+    public function byCity(City $city)
+    {
+        $districts = $city->districts()->orderBy('code')->paginate(10);
+        return DistrictResource::collection($districts);
+    }
+
+    public function store(StoreDistrictRequest $request)
+    {
+        $district = District::create($request->validated());
+        return (new DistrictResource($district))->response()->setStatusCode(201);
+    }
+
+    public function show(District $district)
+    {
+        $district->load('city');
+        return new DistrictResource($district);
+    }
+
+    public function update(UpdateDistrictRequest $request, District $district)
+    {
+        $district->update($request->validated());
+        return new DistrictResource($district);
+    }
+
+    public function destroy(District $district)
+    {
+        $district->delete();
+        return response()->noContent();
+    }
+}
