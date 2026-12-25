@@ -26,8 +26,8 @@ Route::middleware('auth:api')->group(function () {
     Route::apiResource('districts', DistrictController::class)->only(['index', 'show']);
 
     // Route berjenjang (baca)
-    Route::get('provinces/{province}/cities', [CityController::class, 'index']);
-    Route::get('cities/{city}/districts', [DistrictController::class, 'index']);
+    Route::get('provinces/{province}/cities', [CityController::class, 'byProvince']);
+    Route::get('cities/{city}/districts', [DistrictController::class, 'byCity']);
 
     // 2. Tulis Province (hanya admin)
     Route::apiResource('provinces', ProvinceController::class)
@@ -38,5 +38,11 @@ Route::middleware('auth:api')->group(function () {
     Route::middleware('can:manage-regions')->group(function () {
         Route::apiResource('cities', CityController::class)->except(['index', 'show']);
         Route::apiResource('districts', DistrictController::class)->except(['index', 'show']);
+    });
+
+    // 4. Restore City & District (hanya admin)
+    Route::middleware('can:restore-regions')->group(function () {
+        Route::post('cities/{id}/restore', [CityController::class, 'restore']);
+        Route::post('districts/{id}/restore', [DistrictController::class, 'restore']);
     });
 });
