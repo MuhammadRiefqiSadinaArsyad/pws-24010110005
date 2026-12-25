@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CityController;
+use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\ProvinceController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,14 +18,25 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// Province: wajib login
+// Semua endpoint Wilayah wajib login (JWT)
 Route::middleware('auth:api')->group(function () {
-    // Semua user yang login boleh membaca
-    Route::apiResource('provinces', ProvinceController::class)
-        ->only(['index', 'show']);
+    // 1. Baca (semua user yang login: user, operator, admin)
+    Route::apiResource('provinces', ProvinceController::class)->only(['index', 'show']);
+    Route::apiResource('cities', CityController::class)->only(['index', 'show']);
+    Route::apiResource('districts', DistrictController::class)->only(['index', 'show']);
 
-    // Hanya admin yang boleh menulis
+    // Route berjenjang (baca)
+    Route::get('provinces/{province}/cities', [CityController::class, 'index']);
+    Route::get('cities/{city}/districts', [DistrictController::class, 'index']);
+
+    // 2. Tulis Province (hanya admin)
     Route::apiResource('provinces', ProvinceController::class)
         ->except(['index', 'show'])
         ->middleware('can:manage-provinces');
+
+    // 3. Tulis City & District (admin dan operator)
+    Route::middleware('can:manage-regions')->group(function () {
+        Route::apiResource('cities', CityController::class)->except(['index', 'show']);
+        Route::apiResource('districts', DistrictController::class)->except(['index', 'show']);
+    });
 });
